@@ -14,6 +14,14 @@ public class Main {
 			hilos[i].start();
 		}
 
+		for (int i = 0; i < numHilos; i++) {
+			try {
+				hilos[i].join();
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+		}
+
 		long tiempoPromedio=0;
 		
 		for (int i=0;i<numHilos;i++){
