@@ -1,86 +1,92 @@
 # BarrierSyncProblem — Lab 02
 
 **Escuela Colombiana de Ingeniería**
-**Arquitecturas de Software (ARSW)**
-**Taller: Sincronización — Patrón de sincronización por barrera**
+**Software Architectures (ARSW)**
+**Workshop: Synchronization — Barrier Synchronization Pattern**
 
 ---
 
-## Descripción
+## Description
 
-Este laboratorio estudia el problema de condición de carrera (*race condition*) que surge cuando el hilo principal de un programa intenta leer resultados de hilos secundarios que aún no han terminado su ejecución. Como solución, se implementa el **patrón de sincronización por barrera**, que obliga al hilo principal a esperar hasta que todos los hilos secundarios hayan finalizado antes de continuar con el procesamiento de sus resultados.
-
----
-
-## Estructura del proyecto
-
-El proyecto contiene dos clases principales ubicadas en el paquete `edu.eci.arsw.samples`:
-
-**HiloProc** representa un hilo de trabajo que simula una tarea de duración variable. Al inicializarse, cada instancia recibe un identificador numérico y genera aleatoriamente un período de espera entre 0 y 5000 milisegundos. Durante su ejecución, el hilo realiza 10 iteraciones imprimiendo su progreso en pantalla, y al finalizar registra el tiempo total que tardó en completar su tarea.
-
-**Main** es el programa principal. Su responsabilidad es crear 20 instancias de `HiloProc`, lanzarlas todas, y una vez que hayan terminado, calcular e imprimir el promedio de sus tiempos de ejecución.
+This laboratory studies the race condition problem that arises when the main thread of a program attempts to read results from worker threads that have not yet finished their execution. As a solution, the **barrier synchronization pattern** is implemented, which forces the main thread to wait until all worker threads have completed before continuing with the processing of their results.
 
 ---
 
-## El problema: condición de carrera
+## Project Structure
 
-En la versión original del programa, el hilo principal lanza todos los hilos y de inmediato pasa a leer sus resultados, sin esperar a que terminen. Dado que los hilos apenas están comenzando su ejecución en ese momento, el tiempo registrado por cada uno es cero, lo que produce un promedio de cero, un resultado incorrecto.
+The project contains two main classes located in the `edu.eci.arsw.samples` package:
 
-Esto se evidencia al ejecutar el programa: el mensaje con el promedio aparece al inicio de la consola, antes de que los hilos hayan impreso siquiera su primer avance. El programa no falla ni lanza errores, simplemente produce un resultado inválido de forma silenciosa, lo cual hace que este tipo de bug sea especialmente difícil de detectar.
+**HiloProc** represents a worker thread that simulates a task of variable duration. Upon initialization, each instance receives a numeric identifier and randomly generates a waiting period between 0 and 5000 milliseconds. During execution, the thread performs 10 iterations printing its progress to the console, and upon completion records the total time it took to finish its task.
 
----
-
-## La solución: patrón de barrera con join()
-
-Para corregir el problema, se aplica el patrón de sincronización por barrera usando el método `join()` de la clase `Thread`. Este método hace que el hilo que lo invoca se bloquee y permanezca en espera hasta que el hilo objetivo haya terminado su ejecución.
-
-Se agrega un ciclo entre el lanzamiento de los hilos y el cálculo del promedio, en el que el hilo principal llama a `join()` sobre cada uno de los 20 hilos. Esto crea una barrera efectiva: el hilo principal no puede avanzar hasta que el último hilo haya terminado. Solo entonces los valores de `getResultado()` son válidos y el promedio calculado refleja la realidad.
-
-Con esta modificación, al ejecutar el programa el mensaje con el promedio aparece al final, después de que todos los hilos han impreso su progreso completo hasta el 100%, lo cual confirma que la sincronización funciona correctamente.
+**Main** is the main program. Its responsibility is to create 20 instances of `HiloProc`, launch them all, and once they have finished, calculate and print the average of their execution times.
 
 ---
 
-## Comparación de resultados
+## The Problem: Race Condition
 
-| Versión | Resultado del promedio | Correcto |
+In the original version of the program, the main thread launches all the worker threads and immediately proceeds to read their results, without waiting for them to finish. Since the threads have barely started their execution at that point, the time recorded by each one is zero, which produces an average of zero — an incorrect result.
+
+This is evident when running the program: the message with the average appears at the beginning of the console output, before the threads have even printed their first progress update. The program does not crash or throw errors; it simply produces an invalid result silently, which makes this type of bug especially difficult to detect.
+
+---
+
+## The Solution: Barrier Pattern with join()
+
+To fix the problem, the barrier synchronization pattern is applied using the `join()` method of the `Thread` class. This method causes the invoking thread to block and remain waiting until the target thread has finished its execution.
+
+A loop is added between the launching of the threads and the calculation of the average, in which the main thread calls `join()` on each of the 20 threads. This creates an effective barrier: the main thread cannot advance until the last thread has finished. Only then are the values returned by `getResultado()` valid and the calculated average reflects reality.
+
+With this modification, when the program is executed the message with the average appears at the end, after all threads have printed their full progress up to 100%, which confirms that the synchronization is working correctly.
+
+---
+
+## Results Comparison
+
+| Version | Average Result | Correct |
 |---|---|---|
-| Sin join() | 0 ms | No |
-| Con join() | ~25000–35000 ms | Si |
+| Without join() | 0 ms | No |
+| With join() | ~25000–35000 ms | Yes |
 
 ---
 
-## Conceptos clave
+## Key Concepts
 
-**Hilo (Thread):** unidad de ejecución concurrente dentro de un proceso. Varios hilos pueden correr simultáneamente y compartir la memoria del proceso.
+**Thread:** a unit of concurrent execution within a process. Multiple threads can run simultaneously and share the memory of the process.
 
-**Condición de carrera (Race Condition):** error que ocurre cuando el resultado de un programa depende del orden no controlado en que los hilos acceden o modifican recursos compartidos.
+**Race Condition:** an error that occurs when the result of a program depends on the uncontrolled order in which threads access or modify shared resources.
 
-**Patrón de barrera (Barrier Pattern):** mecanismo de sincronización que impide que uno o más hilos avancen hasta que un conjunto de operaciones concurrentes haya finalizado.
+**Barrier Pattern:** a synchronization mechanism that prevents one or more threads from advancing until a set of concurrent operations has completed.
 
-**Thread.join():** método que bloquea el hilo actual hasta que el hilo sobre el cual se invoca haya terminado su ejecución. Es la forma más directa de implementar una barrera en Java.
-
----
-
-## Alternativas al patrón de barrera
-
-Además de `join()`, Java ofrece otras herramientas para implementar barreras y sincronización:
-
-`CountDownLatch` permite definir un contador que se decrementa cada vez que un hilo termina una operación. El hilo principal espera bloqueado hasta que el contador llega a cero.
-
-`CyclicBarrier` es una barrera reutilizable en la que todos los hilos participantes se esperan mutuamente en un punto de encuentro antes de continuar.
-
-`Phaser` es la versión más flexible de las anteriores, permitiendo sincronización en múltiples fases y con un número variable de participantes.
+**Thread.join():** a method that blocks the current thread until the thread on which it is invoked has finished its execution. It is the most straightforward way to implement a barrier in Java.
 
 ---
 
-## Compilar y ejecutar
+## Alternatives to the Barrier Pattern
 
-El proyecto se compila y ejecuta desde la carpeta raíz usando el compilador de Java. Es importante indicar el encoding ISO-8859-1 al compilar, ya que los archivos fuente contienen caracteres especiales del español codificados en ese formato.
+In addition to `join()`, Java offers other tools for implementing barriers and synchronization:
+
+`CountDownLatch` allows defining a counter that is decremented each time a thread completes an operation. The main thread remains blocked until the counter reaches zero.
+
+`CyclicBarrier` is a reusable barrier in which all participating threads wait for each other at a meeting point before continuing.
+
+`Phaser` is the most flexible version of the above, allowing synchronization in multiple phases and with a variable number of participants.
 
 ---
 
-## Autor
+## Compiling and Running
+
+The project is compiled and executed from the root folder using the Java compiler. It is important to specify the ISO-8859-1 encoding when compiling, since the source files contain special Spanish characters encoded in that format.
+
+---
+
+## Documentation
+
+The official workshop statement can be found in the file [EjercicioBarrierSync.pdf](docs/EjercicioBarrierSync.pdf), published by the Escuela Colombiana de Ingeniería. That document describes the context of the problem, the steps the student must follow, and the submission criteria. Reading it before reviewing the code is recommended, as it provides the conceptual framework upon which this laboratory was developed.
+
+---
+
+## Author
 
 **Carl Job**
-Arquitecturas de Software — ARSW
+Software Architectures — ARSW
 Escuela Colombiana de Ingeniería Julio Garavito
